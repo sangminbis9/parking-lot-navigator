@@ -51,13 +51,7 @@ import {
   type MerchantEventRow,
 } from "./events.js";
 import { queryLocalEventViews } from "../analytics.js";
-import {
-  FREE_REGISTRATION_LAST_DAY,
-  FREE_REGISTRATION_LAST_DAY_LABEL,
-  PAID_REGISTRATION_START_LABEL,
-  launchPromoEnabled,
-} from "./promotion.js";
-export { FREE_REGISTRATION_LAST_DAY } from "./promotion.js";
+import { launchPromoEnabled } from "./promotion.js";
 import { addMonths, confirmTossPayment } from "./toss.js";
 import type { BackgroundJob } from "../jobs.js";
 import { sendMerchantEventCreatedSlackCard } from "./slack.js";
@@ -525,12 +519,7 @@ export function createMerchantApp() {
       (!values.noEndDate && !values.endDate
         ? "종료일을 선택하거나 상시 이벤트를 체크해 주세요."
         : null) ??
-      validateEventPeriod(values.startDate, values.endDate, koreaDay(new Date())) ??
-      (promoFree &&
-      (values.startDate > FREE_REGISTRATION_LAST_DAY ||
-        values.endDate > FREE_REGISTRATION_LAST_DAY)
-        ? `무료 등록은 ${FREE_REGISTRATION_LAST_DAY_LABEL}까지 게시하는 이벤트만 가능합니다. ${PAID_REGISTRATION_START_LABEL}는 유료로 전환되어 다시 등록하셔야 합니다.`
-        : null);
+      validateEventPeriod(values.startDate, values.endDate, koreaDay(new Date()));
     if (periodError) {
       return c.html(
         renderEventForm({
@@ -854,15 +843,6 @@ export function createMerchantApp() {
   });
 
   app.post("/event/:id/claim-free", async (c) => {
-    if (!launchPromoEnabled(c.env)) {
-      return c.html(
-        renderMessage(
-          "무료 등록 불가",
-          "오픈 기념 프로모션이 종료되었습니다. 다시 결제 단계로 이동해 주세요.",
-        ),
-        403,
-      );
-    }
     const session = await loadSession(c.env, c.req.header("cookie"));
     if (!session) return c.redirect("/merchant");
     const event = await getMerchantEventById(c.env.DB, c.req.param("id"));
@@ -884,7 +864,7 @@ export function createMerchantApp() {
         400,
       );
     }
-    const period = resolveApprovalPeriod(event, new Date(), FREE_REGISTRATION_LAST_DAY);
+    const period = resolveApprovalPeriod(event, new Date());
     await markEventApproved(c.env.DB, {
       id: event.id,
       paymentKey: "free_launch_promo",

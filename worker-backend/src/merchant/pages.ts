@@ -1,10 +1,5 @@
 import type { MerchantRow } from "./store.js";
 import {
-  FREE_REGISTRATION_LAST_DAY,
-  FREE_REGISTRATION_LAST_DAY_LABEL,
-  PAID_REGISTRATION_START_LABEL,
-} from "./promotion.js";
-import {
   isRenewableEvent,
   MERCHANT_WITHDRAWAL_REASON,
   type AdminMerchantEventRow,
@@ -187,11 +182,11 @@ export function renderLanding(opts: {
     );
   }
   const pricingLine = opts.launchPromoFree
-    ? `<p>월 <s>₩9,900</s> → <strong style="color:#dc2626;">${FREE_REGISTRATION_LAST_DAY_LABEL}까지 무료</strong>. 등록한 이벤트는 앱 지도와 리스트에 노출됩니다.</p>
-    <p class="muted">${FREE_REGISTRATION_LAST_DAY_LABEL}까지 결제 없이 무료로 게시할 수 있어요. ${PAID_REGISTRATION_START_LABEL}는 월 ₩9,900입니다.</p>`
+    ? `<p><strong>내 가게 이벤트, 무료로 등록하세요.</strong> 등록한 이벤트는 앱 지도와 리스트에 노출됩니다.</p>
+    <p class="muted">등록비 없이 가게 소식을 알리세요. 결제 없이 등록하고 무료로 다시 등록할 수 있어요.</p>`
     : `<p>월 ₩9,900(1개월 게시). 등록한 이벤트는 앱 지도와 리스트에 노출됩니다.</p>`;
   const description = opts.launchPromoFree
-    ? `할인·무료 증정·한정 메뉴·오픈 이벤트를 이벤트다 앱 지도에 올리세요. ${FREE_REGISTRATION_LAST_DAY_LABEL}까지 무료.`
+    ? "할인·무료 증정·한정 메뉴·오픈 이벤트를 이벤트다 앱 지도에 무료로 등록하세요. 등록비와 결제 없이 가게 소식을 알리세요."
     : "할인·무료 증정·한정 메뉴·오픈 이벤트를 이벤트다 앱 지도에 올리세요. 월 ₩9,900.";
   return layout(
     "이벤트다 사장님 — 내 가게 이벤트 홍보",
@@ -244,7 +239,7 @@ function statusBadge(event: MerchantEventRow): string {
         ? `<span class="badge badge-expired">게시 종료</span>`
         : `<span class="badge badge-approved">게시 중</span>`;
     case "pending_payment":
-      return `<span class="badge badge-pending">결제 대기</span>`;
+      return `<span class="badge badge-pending">등록 대기</span>`;
     case "pending":
       return `<span class="badge badge-pending">검수 대기</span>`;
     case "expired":
@@ -269,7 +264,7 @@ function eventRow(event: MerchantEventRow, views: number): string {
         : `/merchant/event/${event.id}`;
   const actionLabel =
     event.status === "pending_payment"
-      ? "결제 계속하기"
+      ? "무료 등록 계속하기"
       : renewable
         ? "연장/재등록"
         : "상세 보기";
@@ -337,7 +332,7 @@ function eventStatusNote(event: MerchantEventRow): string {
     case "approved":
       return "게시 승인되었습니다. 앱이 다음 이벤트 데이터를 갱신하면 지도와 로컬 이벤트 목록에 표시됩니다.";
     case "pending_payment":
-      return "아직 게시가 시작되지 않았습니다. 무료 등록 또는 결제를 완료해 주세요.";
+      return "아직 게시가 시작되지 않았습니다. 무료 등록을 완료해 주세요.";
     case "pending":
       return "검수 중입니다. 승인되기 전에는 앱에 표시되지 않습니다.";
     case "expired":
@@ -372,7 +367,7 @@ export function renderEventDetail(event: MerchantEventRow): string {
           <div class="withdraw-warning">
             <ul>
               <li>앱 지도와 목록에서 사라지기까지 보통 몇 시간, 길면 반나절 정도 걸릴 수 있습니다.</li>
-              <li>종료한 이벤트는 연장/재등록으로 다시 게시할 수 있으며, 이때 새로 결제해야 합니다.</li>
+              <li>종료한 이벤트는 연장/재등록으로 무료로 다시 게시할 수 있습니다.</li>
               <li><strong>사장님 요청에 따른 조기 종료는 남은 게시 기간에 대한 환불이 제공되지 않습니다.</strong></li>
             </ul>
           </div>
@@ -489,18 +484,13 @@ export function renderEventForm(opts: {
       ? "결제하기"
       : "결제 단계로 이동";
   const footerNote = opts.launchPromoFree
-    ? `오픈 기념 프로모션: 월 <s>₩9,900</s> → ${FREE_REGISTRATION_LAST_DAY_LABEL}까지 무료로 노출됩니다.`
+    ? "등록과 재등록 모두 무료입니다. 결제 없이 가게 이벤트를 알려보세요."
     : `월 ₩9,900 결제가 완료되면 1개월간 앱에 노출됩니다.`;
-  const dateMax = opts.launchPromoFree ? ` max="${FREE_REGISTRATION_LAST_DAY}"` : "";
+  const dateMax = "";
   const endDateHelp = opts.launchPromoFree
-    ? `무료 등록은 ${FREE_REGISTRATION_LAST_DAY_LABEL}까지만 게시됩니다. 상시 이벤트는 ${FREE_REGISTRATION_LAST_DAY_LABEL}까지 게시됩니다.`
+    ? "한 번 등록하면 최대 1개월간 게시됩니다. 상시 이벤트도 1개월 단위로 무료 재등록할 수 있어요."
     : "상시 이벤트는 결제 후 1개월간 게시됩니다.";
-  const submitScript = opts.launchPromoFree
-    ? `
-  form.addEventListener('submit', function(e) {
-    if (!window.confirm('무료 등록은 ${FREE_REGISTRATION_LAST_DAY_LABEL}까지만 게시됩니다.\\n${PAID_REGISTRATION_START_LABEL}는 유료로 전환되어 다시 등록하셔야 합니다. 등록할까요?')) e.preventDefault();
-  });`
-    : "";
+  const submitScript = "";
   const formAction = renewId
     ? `/merchant/event/${htmlEscape(renewId)}/renew`
     : "/merchant/event/new";
@@ -540,7 +530,7 @@ export function renderEventForm(opts: {
 
       <label>시작일</label>
       <input name="start_date" type="date"${dateMax} value="${htmlEscape(v.startDate)}" />
-      <div class="field-help">비워두면 결제 완료 시점부터 시작합니다.</div>
+      <div class="field-help">비워두면 등록 완료 시점부터 시작합니다.</div>
 
       <label>종료일</label>
       <input name="end_date" type="date"${dateMax} value="${v.noEndDate ? "" : htmlEscape(v.endDate)}"${v.noEndDate ? " disabled" : " required"} />
@@ -675,21 +665,21 @@ export function renderFreeClaim(opts: { event: MerchantEventRow }): string {
     "무료 등록",
     `
 <div class="topbar">
-  <h2>오픈 기념 무료 등록</h2>
+  <h2>무료 이벤트 등록</h2>
   <a class="muted" href="/merchant/dashboard">대시보드</a>
 </div>
 <div class="container">
   <div class="card">
     <h1>${htmlEscape(opts.event.title)}</h1>
     <p class="muted">${htmlEscape(opts.event.store_name)} · ${htmlEscape(opts.event.address)}</p>
-    <p>게시 요금 월 <s>₩9,900</s> → <strong style="color:#dc2626;">${FREE_REGISTRATION_LAST_DAY_LABEL}까지 무료</strong></p>
-    <p class="muted">별도 공지 전까지 결제 없이 등록할 수 있어요. 등록 즉시 앱 지도와 리스트에 노출됩니다.</p>
+    <p><strong>이벤트 등록비 0원</strong></p>
+    <p class="muted">결제 없이 무료로 등록하세요. 앱 지도와 리스트에는 몇 시간~반나절 안에 반영됩니다.</p>
   </div>
   <div class="card">
     <form method="post" action="/merchant/event/${htmlEscape(opts.event.id)}/claim-free">
       <button class="btn btn-primary" type="submit">무료로 등록 완료</button>
     </form>
-    <p class="muted" style="margin-top: 10px;">최대 ${FREE_REGISTRATION_LAST_DAY_LABEL}까지 노출됩니다. 설정한 이벤트 종료일이 더 빠르면 해당 날짜까지만 노출됩니다.</p>
+    <p class="muted" style="margin-top: 10px;">등록 후 최대 1개월간 게시됩니다. 종료일이 더 빠르면 해당 날짜까지만 노출되며, 이후 무료로 다시 등록할 수 있어요.</p>
   </div>
 </div>
 `,

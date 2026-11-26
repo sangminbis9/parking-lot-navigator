@@ -15,7 +15,7 @@ import {
 } from "../src/merchant/routes.js";
 import { createSessionToken } from "../src/merchant/session.js";
 import { normalizeKoreanPhone } from "../src/merchant/store.js";
-import { FREE_REGISTRATION_LAST_DAY, launchPromoEnabled } from "../src/merchant/promotion.js";
+import { launchPromoEnabled } from "../src/merchant/promotion.js";
 
 const event: MerchantEventRow = {
   id: "event-1",
@@ -72,43 +72,42 @@ describe("merchant event period", () => {
   });
 });
 
-describe("free registration last day", () => {
-  it("caps the free publication period at 2027-06-30", () => {
+describe("free registration without a paid transition", () => {
+  it("uses the standard publication period for free ongoing events", () => {
     expect(resolveApprovalPeriod(
       { start_date: null, end_date: null },
       new Date("2026-11-01T03:00:00.000Z"),
-      FREE_REGISTRATION_LAST_DAY,
     )).toEqual({
       startDate: "2026-11-01",
-      endDate: "2027-06-30",
-      paidUntil: "2027-06-30",
+      endDate: "2026-12-01",
+      paidUntil: "2026-12-01",
     });
   });
 
-  it("limits the date pickers and confirms the paid transition on submit", () => {
+  it("does not limit dates or announce a paid transition", () => {
     const html = renderEventForm({ values: EMPTY_FORM, launchPromoFree: true });
-    expect(html).toContain('name="end_date" type="date" max="2027-06-30"');
-    expect(html).toContain("2027년 7월부터는 유료로 전환되어 다시 등록하셔야 합니다");
+    expect(html).not.toContain('max="2027-06-30"');
+    expect(html).not.toContain("유료로 전환");
+    expect(html).toContain("등록과 재등록 모두 무료");
     const paid = renderEventForm({ values: EMPTY_FORM, launchPromoFree: false });
     expect(paid).not.toContain('max="2027-06-30"');
   });
 
-  it("includes the last Korean day and stops at July 1 midnight even with the flag on", () => {
+  it("stays free beyond the old deadline regardless of the legacy flag", () => {
     expect(launchPromoEnabled({}, new Date("2027-06-30T14:59:59.999Z"))).toBe(true);
-    expect(launchPromoEnabled({}, new Date("2027-06-30T15:00:00.000Z"))).toBe(false);
-    expect(launchPromoEnabled({ MERCHANT_LAUNCH_PROMO_FREE: "true" }, new Date("2027-07-01T00:00:00Z"))).toBe(false);
-    expect(launchPromoEnabled({ MERCHANT_LAUNCH_PROMO_FREE: "off" }, new Date("2027-01-01T00:00:00Z"))).toBe(false);
+    expect(launchPromoEnabled({}, new Date("2027-06-30T15:00:00.000Z"))).toBe(true);
+    expect(launchPromoEnabled({ MERCHANT_LAUNCH_PROMO_FREE: "true" }, new Date("2030-07-01T00:00:00Z"))).toBe(true);
+    expect(launchPromoEnabled({ MERCHANT_LAUNCH_PROMO_FREE: "off" }, new Date("2027-01-01T00:00:00Z"))).toBe(true);
   });
 
-  it("keeps an explicit event end date while granting the extended free publication period", () => {
+  it("keeps explicit event dates", () => {
     expect(resolveApprovalPeriod(
       { start_date: "2027-03-01", end_date: "2027-03-31" },
       new Date("2027-01-01T03:00:00Z"),
-      FREE_REGISTRATION_LAST_DAY,
-    )).toEqual({ startDate: "2027-03-01", endDate: "2027-03-31", paidUntil: "2027-06-30" });
+    )).toEqual({ startDate: "2027-03-01", endDate: "2027-03-31", paidUntil: "2027-02-01" });
   });
 
-  it("switches the landing page and rejects free claims after the Korean deadline", async () => {
+  it("keeps the landing page free after the old deadline", async () => {
     vi.useFakeTimers();
     try {
       vi.setSystemTime(new Date("2027-06-30T14:59:59Z"));
@@ -116,12 +115,15 @@ describe("free registration last day", () => {
       const env = { DB: { prepare } as unknown as D1Database };
       const app = createMerchantApp();
       const before = await app.request("/", {}, env);
-      expect(await before.text()).toContain("2027년 6월 30일까지 무료");
+      expect(await before.text()).toContain("내 가게 이벤트, 무료로 등록하세요");
       vi.setSystemTime(new Date("2027-06-30T15:00:00Z"));
       const after = await app.request("/", {}, env);
-      expect(await after.text()).not.toContain("2027년 6월 30일까지 무료");
+      const html = await after.text();
+      expect(html).toContain("내 가게 이벤트, 무료로 등록하세요");
+      expect(html).not.toContain("2027년");
+      expect(html).not.toContain("₩9,900");
       const claim = await app.request("/event/event-1/claim-free", { method: "POST" }, env);
-      expect(claim.status).toBe(403);
+      expect(claim.status).toBe(302);
       expect(prepare).not.toHaveBeenCalled();
     } finally {
       vi.useRealTimers();
@@ -157,8 +159,8 @@ describe("free registration last day", () => {
 
   it.each([
     ["2027-06-30", "지도 꽃 핀에 표시할 대표 이미지를 등록해 주세요"],
-    ["2027-07-01", "무료 등록은 2027년 6월 30일까지 게시하는 이벤트만 가능합니다"],
-  ])("validates free event end date %s against the extended deadline", async (endDate, message) => {
+    ["2027-07-01", "지도 꽃 핀에 표시할 대표 이미지를 등록해 주세요"],
+  ])("accepts free event dates beyond the old deadline (%s)", async (endDate, message) => {
     vi.useFakeTimers();
     try {
       vi.setSystemTime(new Date("2027-01-01T03:00:00Z"));
