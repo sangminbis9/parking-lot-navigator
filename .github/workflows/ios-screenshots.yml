@@ -24,12 +24,12 @@ on:
 
 jobs:
   screenshots:
-    # arm64 러너가 부족할 때를 대비해 Intel에서도 같이 돌린다.
+    # arm64 러너가 배정되지 않아 Intel을 쓴다. 러너 장애에 대비해 두 번 돌린다.
     strategy:
       fail-fast: false
       matrix:
-        os: [macos-15, macos-15-intel]
-    runs-on: ${{ matrix.os }}
+        take: [a, b]
+    runs-on: macos-15-intel
     timeout-minutes: 60
     env:
       XCODE_PROJECT: ios-app/ParkingLotNavigator.xcodeproj
@@ -106,6 +106,12 @@ jobs:
       - name: Build for testing
         shell: bash
         run: |
+          # 러너 DNS가 잠깐 끊겨도 버티도록 패키지 내려받기를 재시도한다.
+          for n in 1 2 3 4 5 6; do
+            xcodebuild -resolvePackageDependencies -project "$XCODE_PROJECT" -scheme "$XCODE_SCHEME" \
+              -derivedDataPath build/dd > resolve.log 2>&1 && break
+            tail -5 resolve.log; [ $n = 6 ] && exit 1; sleep 30
+          done
           xcodebuild \
             -project "$XCODE_PROJECT" -scheme "$XCODE_SCHEME" -sdk iphonesimulator \
             -destination "platform=iOS Simulator,id=${{ steps.sim.outputs.udid }}" \
@@ -147,7 +153,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: recording-${{ matrix.os }}
+          name: recording-${{ matrix.take }}
           path: |
             screenshots/walkthrough.mp4
             screenshots/marks.txt
@@ -179,6 +185,6 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: stills-${{ matrix.os }}
+          name: stills-${{ matrix.take }}
           path: stills/
           if-no-files-found: error
