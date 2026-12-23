@@ -97,21 +97,45 @@ jobs:
             --dataNetwork wifi --wifiMode active --wifiBars 3
           xcrun simctl ui "$UDID" appearance ${{ inputs.appearance }}
 
-      - name: Capture screenshots
+      # 홍보용 실제 사용 장면: 먼저 빌드하고, 조작하는 동안만 화면을 녹화한다.
+      - name: Build for testing
         shell: bash
         run: |
-          rm -rf build/Screenshots.xcresult
           xcodebuild \
-            -project "$XCODE_PROJECT" \
-            -scheme "$XCODE_SCHEME" \
-            -sdk iphonesimulator \
+            -project "$XCODE_PROJECT" -scheme "$XCODE_SCHEME" -sdk iphonesimulator \
             -destination "platform=iOS Simulator,id=${{ steps.sim.outputs.udid }}" \
-            -only-testing:ParkingLotNavigatorUITests/AppStoreScreenshotTests \
+            -derivedDataPath build/dd \
+            CODE_SIGNING_ALLOWED=NO APP_SHORTCUTS_ENABLE_FLEXIBLE_MATCHING=NO INFOPLIST_OUTPUT_FORMAT=XML \
+            build-for-testing | tail -40
+
+      - name: Record walkthrough
+        shell: bash
+        run: |
+          UDID="${{ steps.sim.outputs.udid }}"
+          mkdir -p screenshots
+          APP=$(find build/dd/Build/Products -maxdepth 2 -name 'ParkingLotNavigator.app' | head -1)
+          xcrun simctl install "$UDID" "$APP"
+          xcrun simctl privacy "$UDID" grant location "$APP_BUNDLE_ID" || true
+          xcrun simctl location "$UDID" set 37.5703,126.9780 || true
+          xcrun simctl io "$UDID" recordVideo --codec h264 --force screenshots/walkthrough.mp4 2> rec.log &
+          REC=$!
+          for _ in $(seq 30); do grep -q "Recording started" rec.log && break; sleep 1; done
+          python3 -c "import time;print('RECSTART %.2f'%time.time())" | tee screenshots/marks.txt
+          rm -rf build/Screenshots.xcresult
+          set +e
+          xcodebuild \
+            -project "$XCODE_PROJECT" -scheme "$XCODE_SCHEME" -sdk iphonesimulator \
+            -destination "platform=iOS Simulator,id=$UDID" \
+            -derivedDataPath build/dd \
+            -parallel-testing-enabled NO \
+            -only-testing:ParkingLotNavigatorUITests/MarketingWalkthroughTests \
             -resultBundlePath build/Screenshots.xcresult \
             CODE_SIGNING_ALLOWED=NO \
-            APP_SHORTCUTS_ENABLE_FLEXIBLE_MATCHING=NO \
-            INFOPLIST_OUTPUT_FORMAT=XML \
-            test
+            test-without-building > test.log 2>&1
+          echo "test exit $?"
+          kill -INT $REC; wait $REC
+          grep -E "MARK |Test Case|error:" test.log | tee -a screenshots/marks.txt
+          tail -20 test.log
 
       - name: Export PNGs from the result bundle
         shell: bash
@@ -152,5 +176,8 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: appstore-screenshots-${{ inputs.device }}-${{ inputs.appearance }}
-          path: screenshots/*.png
+          path: |
+            screenshots/*.png
+            screenshots/*.mp4
+            screenshots/marks.txt
           if-no-files-found: error
