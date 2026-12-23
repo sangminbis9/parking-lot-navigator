@@ -142,47 +142,43 @@ jobs:
           grep -E "MARK |Test Case|error:" test.log | tee -a screenshots/marks.txt
           tail -20 test.log
 
-      - name: Export PNGs from the result bundle
-        shell: bash
-        run: |
-          mkdir -p screenshots
-          # Xcode 16의 새 문법을 먼저 쓰고, 안 되면 legacy로 떨어진다.
-          xcrun xcresulttool export attachments \
-            --path build/Screenshots.xcresult \
-            --output-path screenshots \
-          || xcrun xcresulttool export attachments --legacy \
-            --path build/Screenshots.xcresult \
-            --output-path screenshots
-          # manifest.json의 suggestedHumanReadableName으로 파일명을 되돌린다.
-          python3 - <<'PY'
-          import json, os, shutil, glob
-          root = "screenshots"
-          manifests = glob.glob(os.path.join(root, "**", "manifest.json"), recursive=True)
-          renamed = 0
-          for m in manifests:
-              base = os.path.dirname(m)
-              for entry in json.load(open(m)):
-                  for att in entry.get("attachments", []):
-                      src = os.path.join(base, att.get("exportedFileName", ""))
-                      name = att.get("suggestedHumanReadableName") or ""
-                      if name and os.path.exists(src):
-                          shutil.move(src, os.path.join(root, name if name.endswith(".png") else name + ".png"))
-                          renamed += 1
-          print(f"이름 복원: {renamed}장")
-          PY
-          echo "=== 캡처 결과 ==="
-          for f in screenshots/*.png; do
-            [ -e "$f" ] || continue
-            echo "$f $(sips -g pixelWidth -g pixelHeight "$f" | tr '\n' ' ')"
-          done
-
-      - name: Upload screenshots
+      # 녹화가 가장 중요하다. 사진 내보내기가 실패해도 잃지 않도록 먼저 올린다.
+      - name: Upload recording
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: appstore-screenshots-${{ inputs.device }}-${{ inputs.appearance }}-${{ matrix.os }}
+          name: recording-${{ matrix.os }}
           path: |
-            screenshots/*.png
-            screenshots/*.mp4
+            screenshots/walkthrough.mp4
             screenshots/marks.txt
+          if-no-files-found: error
+
+      - name: Export PNGs from the result bundle
+        if: always()
+        shell: bash
+        run: |
+          mkdir -p export stills
+          xcrun xcresulttool export attachments --path build/Screenshots.xcresult --output-path export \
+          || xcrun xcresulttool export attachments --legacy --path build/Screenshots.xcresult --output-path export
+          python3 - <<'PY'
+          import json, re, shutil
+          from pathlib import Path
+          n = 0
+          for entry in json.loads(Path("export/manifest.json").read_text()):
+              for att in entry.get("attachments", []):
+                  src = Path("export") / att.get("exportedFileName", "")
+                  name = att.get("suggestedHumanReadableName") or ""
+                  m = re.match(r"([mn]\d\d-[a-z0-9-]+)_", name)
+                  if m and src.suffix == ".png" and src.exists():
+                      shutil.copy(src, f"stills/{m.group(1)}.png"); n += 1
+          print(f"stills: {n}")
+          PY
+          ls -la stills
+
+      - name: Upload stills
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: stills-${{ matrix.os }}
+          path: stills/
           if-no-files-found: error

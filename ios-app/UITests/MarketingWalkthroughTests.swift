@@ -87,22 +87,4 @@ final class MarketingWalkthroughTests: XCTestCase {
             mark("pin-tap-\(i)"); shot("m07-pin-tap-\(i)")
         }
     }
-
-    /// 이벤트 탭 목록 훑기 → 상세 → 즐겨찾기
-    func testListJourney() {
-        launch()
-        pause(8)
-        mark("tap-discover"); id("tab-discover").tap()
-        _ = id("discover-row").waitForExistence(timeout: 60)
-        pause(5)
-        mark("list"); shot("n01-list")
-        for i in 1...3 { drag(0.5, 0.75, 0.5, 0.35, velocity: 500); pause(1.8); mark("list-scroll-\(i)"); shot("n02-list-\(i)") }
-        let row = app.descendants(matching: .any).matching(identifier: "discover-row").allElementsBoundByIndex.first { $0.isHittable }
-        if let row { mark("tap-row"); row.tap() }
-        let fav = id("event-favorite-button")
-        if fav.waitForExistence(timeout: 30) {
-            pause(3); shot("n03-detail")
-            mark("tap-favorite"); fav.tap(); pause(2.5); shot("n04-favorite")
-        }
-    }
 }
