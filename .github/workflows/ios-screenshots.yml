@@ -24,7 +24,12 @@ on:
 
 jobs:
   screenshots:
-    runs-on: macos-15
+    # arm64 러너가 부족할 때를 대비해 Intel에서도 같이 돌린다.
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-15, macos-15-intel]
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 60
     env:
       XCODE_PROJECT: ios-app/ParkingLotNavigator.xcodeproj
@@ -175,7 +180,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: appstore-screenshots-${{ inputs.device }}-${{ inputs.appearance }}
+          name: appstore-screenshots-${{ inputs.device }}-${{ inputs.appearance }}-${{ matrix.os }}
           path: |
             screenshots/*.png
             screenshots/*.mp4
