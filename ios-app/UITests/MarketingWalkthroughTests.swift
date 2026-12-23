@@ -49,42 +49,57 @@ final class MarketingWalkthroughTests: XCTestCase {
         _ = id("tab-map").waitForExistence(timeout: 40)
     }
 
-    /// 지도 → 검색 → 행사 상세 → 주차장
-    func testSearchJourney() {
+    /// 검색 → 행사 상세 → 주차장 → 지도. 행사별로 따로 돌려 하나가 실패해도 나머지는 남는다.
+    private func searchJourney(_ tag: String, typing: [String], title: String) {
         launch()
-        pause(18)
-        mark("map-ready"); shot("m01-map")
-        pause(1.5)
-        drag(0.6, 0.62, 0.42, 0.52); pause(2)
-        mark("map-panned"); shot("m02-map-panned")
-
+        pause(8)
         let search = app.buttons.matching(NSPredicate(format: "label CONTAINS '검색'")).firstMatch
-        if search.waitForExistence(timeout: 10) { mark("tap-search"); search.tap() }
+        if search.waitForExistence(timeout: 20) { mark("\(tag)-tap-search"); search.tap() }
         pause(1.5)
         let field = app.textFields.firstMatch
-        if field.waitForExistence(timeout: 10) {
-            mark("typing")
-            for ch in ["빛", "초", "롱"] { field.typeText(ch); pause(0.35) }
-        }
-        pause(2)
-        mark("results"); shot("m03-results")
-        let hit = labeled("서울빛초롱축제")
-        if hit.waitForExistence(timeout: 8) { mark("tap-result"); hit.tap() }
+        guard field.waitForExistence(timeout: 20) else { mark("\(tag)-no-field"); return }
+        mark("\(tag)-typing")
+        for ch in typing { field.typeText(ch); pause(0.35) }
+        pause(3)
+        mark("\(tag)-results"); shot("m-\(tag)-results")
+        let hit = labeled(title)
+        guard hit.waitForExistence(timeout: 15) else { mark("\(tag)-no-hit"); return }
+        hit.tap()
         _ = id("event-favorite-button").waitForExistence(timeout: 30)
         pause(5)
-        mark("detail"); shot("m04-detail")
-        for i in 1...6 {
+        mark("\(tag)-detail"); shot("m-\(tag)-detail")
+        for i in 1...5 {
             drag(0.5, 0.72, 0.5, 0.40, velocity: 380); pause(1.6)
-            mark("detail-scroll-\(i)"); shot("m05-detail-scroll-\(i)")
+            mark("\(tag)-scroll-\(i)"); shot("m-\(tag)-scroll-\(i)")
         }
         let back = app.navigationBars.buttons.firstMatch
-        if back.exists { back.tap() } else { drag(0.01, 0.5, 0.9, 0.5, velocity: 900) }
+        if back.exists { back.tap() }
         pause(6)
-        mark("map-focused"); shot("m06-map-focused")
-        // 고른 행사가 지도 가운데에 온다. 가운데를 눌러 핀 카드를 연다.
-        for (i, dy) in [0.50, 0.48, 0.52, 0.46].enumerated() {
-            app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: dy)).tap(); pause(3)
-            mark("pin-tap-\(i)"); shot("m07-pin-tap-\(i)")
-        }
+        mark("\(tag)-map"); shot("m-\(tag)-map")
+    }
+
+    func testA_skate() { searchJourney("skate", typing: ["스", "케", "이", "트"], title: "스케이트장") }
+    func testB_photo() { searchJourney("photo", typing: ["사", "진", " ", "거", "장"], title: "사진 거장전") }
+    func testC_sale() { searchJourney("sale", typing: ["그", "랜", "드"], title: "그랜드세일") }
+
+    /// 지도의 가게 이벤트 필터 → 이벤트 탭 목록 → 설정(사장님 등록 입구).
+    /// 목록은 항목이 많아 요소 조회가 시간 초과되므로 좌표로만 조작한다.
+    func testD_tabs() {
+        launch()
+        pause(60)
+        mark("tabs-map"); shot("m-tabs-map")
+        tapAt(0.32, 0.145); pause(6)
+        mark("tabs-shop-filter"); shot("m-tabs-shop-filter")
+        drag(0.6, 0.6, 0.4, 0.5); pause(5)
+        mark("tabs-shop-pan"); shot("m-tabs-shop-pan")
+        tapAt(0.30, 0.93); pause(12)
+        mark("tabs-list"); shot("m-tabs-list")
+        for i in 1...3 { drag(0.5, 0.72, 0.5, 0.40, velocity: 380); pause(2); mark("tabs-list-\(i)"); shot("m-tabs-list-\(i)") }
+        tapAt(0.90, 0.93); pause(6)
+        mark("tabs-settings"); shot("m-tabs-settings")
+    }
+
+    private func tapAt(_ x: CGFloat, _ y: CGFloat) {
+        app.coordinate(withNormalizedOffset: CGVector(dx: x, dy: y)).tap()
     }
 }

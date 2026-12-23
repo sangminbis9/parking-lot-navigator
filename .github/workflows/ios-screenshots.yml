@@ -30,7 +30,7 @@ jobs:
       matrix:
         take: [a, b]
     runs-on: macos-15-intel
-    timeout-minutes: 60
+    timeout-minutes: 90
     env:
       XCODE_PROJECT: ios-app/ParkingLotNavigator.xcodeproj
       XCODE_SCHEME: ParkingLotNavigator
@@ -174,7 +174,7 @@ jobs:
               for att in entry.get("attachments", []):
                   src = Path("export") / att.get("exportedFileName", "")
                   name = att.get("suggestedHumanReadableName") or ""
-                  m = re.match(r"([mn]\d\d-[a-z0-9-]+)_", name)
+                  m = re.match(r"([mn][a-z0-9-]+)_", name)
                   if m and src.suffix == ".png" and src.exists():
                       shutil.copy(src, f"stills/{m.group(1)}.png"); n += 1
           print(f"stills: {n}")
