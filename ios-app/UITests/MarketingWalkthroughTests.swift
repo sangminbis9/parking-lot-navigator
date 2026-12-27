@@ -78,26 +78,13 @@ final class MarketingWalkthroughTests: XCTestCase {
         mark("\(tag)-map"); shot("m-\(tag)-map")
     }
 
-    func testA_skate() { searchJourney("skate", typing: ["스", "케", "이", "트"], title: "스케이트장") }
-    func testB_photo() { searchJourney("photo", typing: ["사", "진", " ", "거", "장"], title: "사진 거장전") }
-    func testC_sale() { searchJourney("sale", typing: ["그", "랜", "드"], title: "그랜드세일") }
-
-    /// 지도의 가게 이벤트 필터 → 이벤트 탭 목록 → 설정(사장님 등록 입구).
-    /// 목록은 항목이 많아 요소 조회가 시간 초과되므로 좌표로만 조작한다.
-    func testD_tabs() {
-        launch()
-        pause(60)
-        mark("tabs-map"); shot("m-tabs-map")
-        tapAt(0.32, 0.145); pause(6)
-        mark("tabs-shop-filter"); shot("m-tabs-shop-filter")
-        drag(0.6, 0.6, 0.4, 0.5); pause(5)
-        mark("tabs-shop-pan"); shot("m-tabs-shop-pan")
-        tapAt(0.30, 0.93); pause(12)
-        mark("tabs-list"); shot("m-tabs-list")
-        for i in 1...3 { drag(0.5, 0.72, 0.5, 0.40, velocity: 380); pause(2); mark("tabs-list-\(i)"); shot("m-tabs-list-\(i)") }
-        tapAt(0.90, 0.93); pause(6)
-        mark("tabs-settings"); shot("m-tabs-settings")
-    }
+    // 첫 실행에는 iOS 키보드 안내가 뜨므로 덜 급한 행사를 맨 앞에 둔다.
+    func testA_market() { searchJourney("market", typing: ["광", "화", "문", "마", "켓"], title: "광화문마켓") }
+    func testB_bell() { searchJourney("bell", typing: ["제", "야", "의", " ", "종"], title: "제야의 종") }
+    func testC_ddp() { searchJourney("ddp", typing: ["카", "운", "트", "다", "운"], title: "새해맞이 카운트다운") }
+    func testD_achasan() { searchJourney("achasan", typing: ["아", "차", "산"], title: "아차산 새해맞이") }
+    func testE_lautrec() { searchJourney("lautrec", typing: ["로", "트", "렉"], title: "로트렉") }
+    func testF_materialism() { searchJourney("material", typing: ["비", "야", "케"], title: "MATERIALISM") }
 
     private func tapAt(_ x: CGFloat, _ y: CGFloat) {
         app.coordinate(withNormalizedOffset: CGVector(dx: x, dy: y)).tap()
