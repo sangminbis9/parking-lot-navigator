@@ -67,9 +67,9 @@ final class MarketingWalkthroughTests: XCTestCase {
         hit.tap()
         _ = id("event-favorite-button").waitForExistence(timeout: 30)
         pause(5)
-        mark("\(tag)-detail"); shot("m-\(tag)-detail")
+        mark("\(tag)-detail"); pause(3); shot("m-\(tag)-detail")
         for i in 1...5 {
-            drag(0.5, 0.72, 0.5, 0.40, velocity: 380); pause(1.6)
+            drag(0.5, 0.72, 0.5, 0.40, velocity: 380); pause(4)
             mark("\(tag)-scroll-\(i)"); shot("m-\(tag)-scroll-\(i)")
         }
         let back = app.navigationBars.buttons.firstMatch
@@ -79,12 +79,11 @@ final class MarketingWalkthroughTests: XCTestCase {
     }
 
     // 첫 실행에는 iOS 키보드 안내가 뜨므로 덜 급한 행사를 맨 앞에 둔다.
-    func testA_market() { searchJourney("market", typing: ["광", "화", "문", "마", "켓"], title: "광화문마켓") }
-    func testB_bell() { searchJourney("bell", typing: ["제", "야", "의", " ", "종"], title: "제야의 종") }
-    func testC_ddp() { searchJourney("ddp", typing: ["카", "운", "트", "다", "운"], title: "새해맞이 카운트다운") }
-    func testD_achasan() { searchJourney("achasan", typing: ["아", "차", "산"], title: "아차산 새해맞이") }
-    func testE_lautrec() { searchJourney("lautrec", typing: ["로", "트", "렉"], title: "로트렉") }
-    func testF_materialism() { searchJourney("material", typing: ["비", "야", "케"], title: "MATERIALISM") }
+    func testA_hwangsan() { searchJourney("hwangsan", typing: ["황", "산", "공", "원"], title: "황산공원 불빛정원") }
+    func testB_shop() { searchJourney("shop", typing: ["비", "클", "린"], title: "무료증정") }
+    func testC_oncheon() { searchJourney("oncheon", typing: ["온", "천", "천"], title: "온천천 빛축제") }
+    func testD_dinner() { searchJourney("dinner", typing: ["황", "실", " ", "만", "찬"], title: "황실 만찬") }
+    func testE_lantern() { searchJourney("lantern", typing: ["빛", "초", "롱"], title: "서울빛초롱축제") }
 
     private func tapAt(_ x: CGFloat, _ y: CGFloat) {
         app.coordinate(withNormalizedOffset: CGVector(dx: x, dy: y)).tap()

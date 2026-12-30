@@ -101,6 +101,10 @@ jobs:
             --cellularMode active --cellularBars 4 \
             --dataNetwork wifi --wifiMode active --wifiBars 3
           xcrun simctl ui "$UDID" appearance ${{ inputs.appearance }}
+          # 첫 입력 때 뜨는 iOS 키보드 안내를 미리 본 것으로 해 둔다(실패해도 촬영은 계속).
+          for key in DidShowContinuousPathIntroduction UIKeyboardDidShowInternationalInfoIntroduction; do
+            xcrun simctl spawn "$UDID" defaults write com.apple.keyboard.preferences "$key" -bool true || true
+          done
 
       # 홍보용 실제 사용 장면: 먼저 빌드하고, 조작하는 동안만 화면을 녹화한다.
       - name: Build for testing
