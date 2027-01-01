@@ -131,7 +131,7 @@ jobs:
           APP=$(find build/dd/Build/Products -maxdepth 2 -name 'ParkingLotNavigator.app' | head -1)
           xcrun simctl install "$UDID" "$APP"
           xcrun simctl privacy "$UDID" grant location "$APP_BUNDLE_ID" || true
-          xcrun simctl location "$UDID" set 37.5703,126.9780 || true
+          xcrun simctl location "$UDID" set 37.5663,126.9779 || true
           xcrun simctl io "$UDID" recordVideo --codec h264 --force screenshots/walkthrough.mp4 2> rec.log &
           REC=$!
           for _ in $(seq 30); do grep -q "Recording started" rec.log && break; sleep 1; done
