@@ -114,4 +114,4 @@ Returns map clusters for cached festival records. Local event map results use `/
 - The event filter loads `/api/local-events`.
 - The list renders 20 rows initially and loads 20 more as the user scrolls.
 - Map pins and list rows both navigate to the same detail + parking recommendation screen.
-- Local event cards show event title, store name, benefit, distance, end date, source badge, and sponsored badge when present.
+- Local event cards show event title, store name, benefit, distance, end date, and source badge. The app does not show a sponsored badge (removed in build 326).

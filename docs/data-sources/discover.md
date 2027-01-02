@@ -93,5 +93,5 @@ Planned paid products:
 - Map filters are separate: parking, festival, and event.
 - Festival pins use public/API-backed festival discovery data.
 - Event pins use approved local store events only.
-- Event cards show title, store name, benefit summary, distance, end date, source badge, and sponsored badge when present.
+- Event cards show title, store name, benefit summary, distance, end date, and source badge. The app does not show a sponsored badge (removed in build 326).
 - Event detail screens include an original source link button when `sourceUrl` is available.

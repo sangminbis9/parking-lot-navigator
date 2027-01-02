@@ -720,7 +720,6 @@ struct DiscoverTabItem: Identifiable {
     let lat: Double
     let lng: Double
     let distanceMeters: Int
-    let isSponsored: Bool
 
     static func festival(_ festival: Festival) -> DiscoverTabItem {
         let smartTags = festival.discoverTags
@@ -753,8 +752,7 @@ struct DiscoverTabItem: Identifiable {
             eventCategory: nil,
             lat: festival.lat,
             lng: festival.lng,
-            distanceMeters: festival.distanceMeters,
-            isSponsored: false
+            distanceMeters: festival.distanceMeters
         )
     }
 
@@ -791,8 +789,7 @@ struct DiscoverTabItem: Identifiable {
             eventCategory: event.primaryCategory,
             lat: event.lat,
             lng: event.lng,
-            distanceMeters: event.distanceMeters,
-            isSponsored: event.isSponsored
+            distanceMeters: event.distanceMeters
         )
     }
 
@@ -1395,9 +1392,6 @@ struct DiscoverTabRow: View {
                         tint: item.status == .ended ? FestivalDesign.coral : item.domain.tint,
                         isLead: item.status == .ended
                     )
-                    if item.isSponsored {
-                        DiscoverTagChip(text: "스폰서", tint: item.domain.tint)
-                    }
                 }
                 Text(item.title)
                     .font(.festival(.headline))
